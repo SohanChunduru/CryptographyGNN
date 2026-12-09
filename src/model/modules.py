@@ -1,9 +1,8 @@
 import numpy as np
 import torch
-import torch_sparse
 from torch import Tensor, nn as nn
 from torch_geometric.data import HeteroData
-from torch_sparse import SparseTensor
+from torch_geometric.utils import scatter
 
 
 def flip_lit_emb(x_lit: Tensor) -> Tensor:
@@ -13,15 +12,35 @@ def flip_lit_emb(x_lit: Tensor) -> Tensor:
     return x_flip
 
 
+
+class SparseTensor:
+    """Minimal stand-in for torch_sparse.SparseTensor: a (row, col) incidence list.
+    Row i aggregates the features of all columns j with an edge (i, j)."""
+
+    def __init__(self, row: Tensor, col: Tensor, sizes: tuple[int, int]):
+        self.row, self.col, self.sizes = row, col, sizes
+
+    @classmethod
+    def from_edge_index(cls, edge_index: Tensor, sparse_sizes: tuple[int, int]):
+        return cls(edge_index[0], edge_index[1], sparse_sizes)
+
+    def t(self):
+        return SparseTensor(self.col, self.row, (self.sizes[1], self.sizes[0]))
+
+
+def _matmul(adj: SparseTensor, x: Tensor, reduce: str) -> Tensor:
+    return scatter(x[adj.col], adj.row, dim=0, dim_size=adj.sizes[0], reduce=reduce)
+
+
 def aggregate(adj: SparseTensor, x: Tensor, aggr: str | list[str]):
     if isinstance(aggr, str):
-        return torch_sparse.matmul(adj, x, reduce=aggr)
+        return _matmul(adj, x, reduce=aggr)
     else:
         assert x.shape[1] % len(aggr) == 0
         split_size = x.shape[1] // len(aggr)
         result = []
         for x_split, aggr_split in zip(torch.split(x, split_size, dim=1), aggr):
-            y_split = torch_sparse.matmul(adj, x_split, reduce=aggr_split)
+            y_split = _matmul(adj, x_split, reduce=aggr_split)
             result.append(y_split)
         return torch.cat(result, dim=1)
 

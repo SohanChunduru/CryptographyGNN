@@ -1,0 +1,13 @@
+- model_name=smoke
+- training.iterations=2
+- training.cnf_per_iter=10
+- training.num_samples=4
+- training.steps_per_iter=2
+- training.use_amp=False
+- model.channels=64
+- model.num_layers=3
+- dataset.train_path=data/training/crypto_small/*.cnf
+- dataset.val_path=data/validation/crypto_small/*.cnf
+- solver.num_workers=7
+- loader.batch_size=10
+- val_interval=1

@@ -1,7 +1,13 @@
 import torch
 from torch import Tensor
 from torch.distributions import Distribution
-from torch_scatter import scatter_sum
+from torch_geometric.utils import scatter as _pyg_scatter
+
+
+def scatter_sum(src, index, dim=-1, out=None, dim_size=None):
+    """Drop-in for torch_scatter.scatter_sum, built on torch_geometric.utils.scatter."""
+    return _pyg_scatter(src, index, dim=dim, dim_size=dim_size, reduce="sum")
+
 
 
 def distributions(y_var: Tensor, scale_sigma: float = 0.1) -> tuple[Distribution, Distribution]:

@@ -1,0 +1,14 @@
+- model_name=crypto22_med
+- training.iterations=150
+- training.cnf_per_iter=50
+- training.num_samples=16
+- training.steps_per_iter=10
+- training.use_amp=False
+- model.channels=128
+- model.num_layers=6
+- optim.lr=3e-4
+- dataset.train_path=data/training/crypto_med/*.cnf
+- dataset.val_path=data/validation/crypto_med/*.cnf
+- solver.num_workers=8
+- loader.batch_size=10
+- val_interval=5
